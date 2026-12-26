@@ -20,8 +20,7 @@ namespace CockroachFantasia.Gameplay
         private CockroachMotor motor;
         private CockroachFoodCarrier carrier;
         private CharacterController controller;
-        private Transform body;
-        private Vector3 bodyRestScale;
+        private StylizedCharacterAnimator animator;
         private GameObject puff;
 
         public bool IsRespawning => respawning.Value;
@@ -37,8 +36,7 @@ namespace CockroachFantasia.Gameplay
             motor = GetComponent<CockroachMotor>();
             carrier = GetComponent<CockroachFoodCarrier>();
             controller = GetComponent<CharacterController>();
-            body = GetComponentsInChildren<Transform>(true).FirstOrDefault(item => item.name == "GreyboxBody");
-            if (body != null) bodyRestScale = body.localScale;
+            animator = GetComponent<StylizedCharacterAnimator>();
         }
 
         public override void OnNetworkSpawn()
@@ -112,10 +110,7 @@ namespace CockroachFantasia.Gameplay
             var playing = NetworkGameManager.Instance != null && NetworkGameManager.Instance.AcceptsGameplayRequests;
             motor.SetControlState(playing, knockedOut);
             if (controller != null) controller.enabled = !knockedOut;
-            if (body != null)
-                body.localScale = knockedOut
-                    ? new Vector3(bodyRestScale.x * 1.35f, bodyRestScale.y * 0.22f, bodyRestScale.z * 1.35f)
-                    : bodyRestScale;
+            if (animator != null) animator.KnockedOut = knockedOut;
             if (knockedOut) CreatePuff();
             else ClearPuff();
         }

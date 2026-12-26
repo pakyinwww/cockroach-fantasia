@@ -10,6 +10,9 @@ namespace CockroachFantasia.Editor
 
         static PlayModeStartupScene()
         {
+            // Let the test runner use its own Play Mode scene.
+            if (System.Array.Exists(System.Environment.GetCommandLineArgs(),
+                    arg => string.Equals(arg, "-runTests", System.StringComparison.OrdinalIgnoreCase))) return;
             EditorApplication.delayCall += Configure;
         }
 

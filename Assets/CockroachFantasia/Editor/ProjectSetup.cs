@@ -341,6 +341,7 @@ namespace CockroachFantasia.Editor
                 UnityEngine.Object.DestroyImmediate(avatar);
             }
 
+            SugarModels.Diagnostic(DiagnosticAvatarPath);
             var prefabList = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>(NetworkPrefabsPath);
             if (prefabList == null)
             {
@@ -382,14 +383,6 @@ namespace CockroachFantasia.Editor
                 controller.stepOffset = 0.08f;
                 controller.slopeLimit = 52f;
 
-                var body = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                body.name = "GreyboxBody";
-                body.transform.SetParent(cockroach.transform, false);
-                body.transform.localPosition = new Vector3(0f, 0.13f, 0f);
-                body.transform.localScale = new Vector3(0.3f, 0.12f, 0.42f);
-                UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>());
-                body.GetComponent<Renderer>().sharedMaterial = GetGreyboxMaterial("Nest", new Color(0.29f, 0.14f, 0.19f));
-
                 var pivot = new GameObject("CameraPivot").transform;
                 pivot.SetParent(cockroach.transform, false);
                 pivot.localPosition = new Vector3(0f, 0.17f, 0f);
@@ -414,7 +407,7 @@ namespace CockroachFantasia.Editor
             cockroachPrefab = EnsurePlayerNetworking(CockroachPlayerPath, 3.2f);
             cockroachPrefab = EnsureCockroachFoodCarrier(CockroachPlayerPath);
             cockroachPrefab = EnsureCockroachRespawn(CockroachPlayerPath);
-            cockroachPrefab = EnsureStylizedCockroach(CockroachPlayerPath);
+            cockroachPrefab = SugarModels.Character(CockroachPlayerPath, true);
 
             if (!prefabList.Contains(cockroachPrefab))
             {
@@ -433,14 +426,6 @@ namespace CockroachFantasia.Editor
                 controller.center = new Vector3(0f, 0.9f, 0f);
                 controller.stepOffset = 0.3f;
                 controller.slopeLimit = 45f;
-
-                var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                body.name = "GreyboxBody";
-                body.transform.SetParent(human.transform, false);
-                body.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-                body.transform.localScale = new Vector3(0.72f, 0.9f, 0.72f);
-                UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>());
-                body.GetComponent<Renderer>().sharedMaterial = GetGreyboxMaterial("Counter", new Color(0.38f, 0.58f, 0.62f));
 
                 var pivot = new GameObject("ViewPivot").transform;
                 pivot.SetParent(human.transform, false);
@@ -466,7 +451,7 @@ namespace CockroachFantasia.Editor
             }
             humanPrefab = EnsurePlayerNetworking(HumanPlayerPath, 4.5f);
             humanPrefab = EnsureHumanSwatter(HumanPlayerPath);
-            humanPrefab = EnsureStylizedHuman(HumanPlayerPath);
+            humanPrefab = SugarModels.Character(HumanPlayerPath, false);
 
             if (!prefabList.Contains(humanPrefab))
             {
@@ -538,7 +523,7 @@ namespace CockroachFantasia.Editor
             EditorUtility.SetDirty(definition);
             var contents = PrefabUtility.LoadPrefabContents(prefabPath);
             contents.GetComponent<FoodItem>().Configure(definition);
-            EnsureStylizedFoodDetails(contents, size);
+            SugarModels.Food(contents);
             PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);
             PrefabUtility.UnloadPrefabContents(contents);
             return definition;
@@ -582,29 +567,6 @@ namespace CockroachFantasia.Editor
 
             var root = PrefabUtility.LoadPrefabContents(prefabPath);
             if (root.GetComponent<SwatterAttack>() == null) root.AddComponent<SwatterAttack>();
-            var socket = root.GetComponent<HumanMotor>().SwatterSocket;
-            if (socket.Find("SwatterVisual") == null)
-            {
-                var visual = new GameObject("SwatterVisual").transform;
-                visual.SetParent(socket, false);
-                var handle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                handle.name = "Handle";
-                handle.transform.SetParent(visual, false);
-                handle.transform.localPosition = new Vector3(0f, 0f, 0.22f);
-                handle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                handle.transform.localScale = new Vector3(0.025f, 0.28f, 0.025f);
-                UnityEngine.Object.DestroyImmediate(handle.GetComponent<Collider>());
-                handle.GetComponent<Renderer>().sharedMaterial = GetGreyboxMaterial("SwatterHandle",
-                    new Color(0.28f, 0.72f, 0.9f));
-                var paddle = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                paddle.name = "Paddle";
-                paddle.transform.SetParent(visual, false);
-                paddle.transform.localPosition = new Vector3(0f, 0f, 0.62f);
-                paddle.transform.localScale = new Vector3(0.38f, 0.055f, 0.42f);
-                UnityEngine.Object.DestroyImmediate(paddle.GetComponent<Collider>());
-                paddle.GetComponent<Renderer>().sharedMaterial = GetGreyboxMaterial("SwatterPaddle",
-                    new Color(1f, 0.38f, 0.58f));
-            }
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             PrefabUtility.UnloadPrefabContents(root);
             return AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
@@ -619,146 +581,6 @@ namespace CockroachFantasia.Editor
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             PrefabUtility.UnloadPrefabContents(root);
             return AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-        }
-
-        private static GameObject EnsureStylizedCockroach(string prefabPath)
-        {
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (asset.transform.Find("ArtRootV2") != null && asset.GetComponent<StylizedCharacterAnimator>() != null)
-                return asset;
-            var root = PrefabUtility.LoadPrefabContents(prefabPath);
-            var oldArt = root.transform.Find("ArtRoot");
-            var oldBody = oldArt != null ? oldArt.Find("GreyboxBody") : null;
-            if (oldBody != null) oldBody.SetParent(root.transform, false);
-            if (oldArt != null) UnityEngine.Object.DestroyImmediate(oldArt.gameObject);
-            var art = new GameObject("ArtRootV2").transform;
-            art.SetParent(root.transform, false);
-            var body = root.transform.Find("GreyboxBody");
-            if (body != null)
-            {
-                body.SetParent(art, false);
-                body.GetComponent<Renderer>().sharedMaterial = GetGreyboxMaterial("RoachShell",
-                    new Color(0.34f, 0.12f, 0.08f));
-            }
-            var head = CreateVisualPrimitive(art, "Head", PrimitiveType.Sphere,
-                new Vector3(0f, 0.14f, 0.23f), new Vector3(0.22f, 0.1f, 0.18f),
-                new Color(0.42f, 0.16f, 0.08f));
-            CreateVisualPrimitive(head, "EyeLeft", PrimitiveType.Sphere, new Vector3(-0.24f, 0.18f, 0.48f),
-                Vector3.one * 0.22f, new Color(1f, 0.92f, 0.68f));
-            CreateVisualPrimitive(head, "EyeRight", PrimitiveType.Sphere, new Vector3(0.24f, 0.18f, 0.48f),
-                Vector3.one * 0.22f, new Color(1f, 0.92f, 0.68f));
-            var antennaLeft = CreateVisualPrimitive(art, "AntennaLeft", PrimitiveType.Cylinder,
-                new Vector3(-0.09f, 0.2f, 0.38f), new Vector3(0.018f, 0.18f, 0.018f),
-                new Color(0.22f, 0.06f, 0.04f), Quaternion.Euler(38f, -18f, 0f));
-            var antennaRight = CreateVisualPrimitive(art, "AntennaRight", PrimitiveType.Cylinder,
-                new Vector3(0.09f, 0.2f, 0.38f), new Vector3(0.018f, 0.18f, 0.018f),
-                new Color(0.22f, 0.06f, 0.04f), Quaternion.Euler(38f, 18f, 0f));
-            for (var index = 0; index < 3; index++)
-            {
-                var z = -0.16f + index * 0.16f;
-                CreateVisualPrimitive(art, $"LegLeft{index + 1}", PrimitiveType.Cylinder,
-                    new Vector3(-0.2f, 0.08f, z), new Vector3(0.018f, 0.16f, 0.018f),
-                    new Color(0.18f, 0.05f, 0.035f), Quaternion.Euler(0f, 0f, 64f));
-                CreateVisualPrimitive(art, $"LegRight{index + 1}", PrimitiveType.Cylinder,
-                    new Vector3(0.2f, 0.08f, z), new Vector3(0.018f, 0.16f, 0.018f),
-                    new Color(0.18f, 0.05f, 0.035f), Quaternion.Euler(0f, 0f, -64f));
-            }
-            var animator = root.GetComponent<StylizedCharacterAnimator>() ??
-                           root.AddComponent<StylizedCharacterAnimator>();
-            animator.Configure(art, antennaLeft, antennaRight);
-            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-            PrefabUtility.UnloadPrefabContents(root);
-            return AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-        }
-
-        private static GameObject EnsureStylizedHuman(string prefabPath)
-        {
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (asset.transform.Find("ArtRootV2") != null && asset.GetComponent<StylizedCharacterAnimator>() != null)
-                return asset;
-            var root = PrefabUtility.LoadPrefabContents(prefabPath);
-            var oldArt = root.transform.Find("ArtRoot");
-            var oldBody = oldArt != null ? oldArt.Find("GreyboxBody") : null;
-            if (oldBody != null) oldBody.SetParent(root.transform, false);
-            if (oldArt != null) UnityEngine.Object.DestroyImmediate(oldArt.gameObject);
-            var art = new GameObject("ArtRootV2").transform;
-            art.SetParent(root.transform, false);
-            var body = root.transform.Find("GreyboxBody");
-            if (body != null)
-            {
-                body.SetParent(art, false);
-                body.GetComponent<Renderer>().sharedMaterial = GetGreyboxMaterial("HumanApron",
-                    new Color(0.2f, 0.68f, 0.82f));
-            }
-            CreateVisualPrimitive(art, "Head", PrimitiveType.Sphere, new Vector3(0f, 1.62f, 0f),
-                new Vector3(0.5f, 0.52f, 0.5f), new Color(1f, 0.72f, 0.48f));
-            CreateVisualPrimitive(art, "Apron", PrimitiveType.Cube, new Vector3(0f, 0.92f, 0.37f),
-                new Vector3(0.52f, 0.72f, 0.06f), new Color(1f, 0.82f, 0.28f));
-            CreateVisualPrimitive(art, "ArmLeft", PrimitiveType.Capsule, new Vector3(-0.48f, 1.05f, 0f),
-                new Vector3(0.18f, 0.48f, 0.18f), new Color(1f, 0.66f, 0.43f),
-                Quaternion.Euler(0f, 0f, -12f));
-            CreateVisualPrimitive(art, "ArmRight", PrimitiveType.Capsule, new Vector3(0.48f, 1.05f, 0f),
-                new Vector3(0.18f, 0.48f, 0.18f), new Color(1f, 0.66f, 0.43f),
-                Quaternion.Euler(0f, 0f, 12f));
-            var animator = root.GetComponent<StylizedCharacterAnimator>() ??
-                           root.AddComponent<StylizedCharacterAnimator>();
-            animator.Configure(art);
-            var swatter = root.transform.Find("ViewPivot/SwatterSocket/SwatterVisual");
-            if (swatter != null && swatter.Find("FoamPad") == null)
-                CreateVisualPrimitive(swatter, "FoamPad", PrimitiveType.Sphere,
-                    new Vector3(0f, 0f, 0.62f), new Vector3(0.48f, 0.08f, 0.52f),
-                    new Color(1f, 0.28f, 0.5f));
-            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-            PrefabUtility.UnloadPrefabContents(root);
-            return AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-        }
-
-        private static void EnsureStylizedFoodDetails(GameObject root, FoodSize size)
-        {
-            if (root.transform.Find("FoodArtDetailsV2") != null) return;
-            var oldDetails = root.transform.Find("FoodArtDetails");
-            if (oldDetails != null) UnityEngine.Object.DestroyImmediate(oldDetails.gameObject);
-            var details = new GameObject("FoodArtDetailsV2").transform;
-            details.SetParent(root.transform, false);
-            if (size == FoodSize.Small)
-            {
-                for (var index = 0; index < 4; index++)
-                    CreateVisualPrimitive(details, $"Crumb{index + 1}", PrimitiveType.Sphere,
-                        new Vector3(-0.28f + index * 0.18f, 0.52f, (index % 2 == 0 ? -1f : 1f) * 0.24f),
-                        Vector3.one * 0.09f, new Color(0.35f, 0.16f, 0.05f));
-            }
-            else if (size == FoodSize.Medium)
-            {
-                CreateVisualPrimitive(details, "CheeseHoleFront", PrimitiveType.Sphere,
-                    new Vector3(-0.24f, 0.05f, 0.52f), Vector3.one * 0.16f, new Color(0.72f, 0.35f, 0.04f));
-                CreateVisualPrimitive(details, "CheeseHoleTop", PrimitiveType.Sphere,
-                    new Vector3(0.22f, 0.52f, -0.1f), Vector3.one * 0.13f, new Color(0.72f, 0.35f, 0.04f));
-            }
-            else
-            {
-                for (var index = 0; index < 10; index++)
-                {
-                    var angle = index * Mathf.PI * 2f / 10f;
-                    CreateVisualPrimitive(details, $"Icing{index + 1}", PrimitiveType.Sphere,
-                        new Vector3(Mathf.Cos(angle) * 0.5f, 0.42f, Mathf.Sin(angle) * 0.5f),
-                        new Vector3(0.22f, 0.1f, 0.22f), new Color(1f, 0.58f, 0.72f));
-                }
-            }
-        }
-
-        private static Transform CreateVisualPrimitive(Transform parent, string name, PrimitiveType type,
-            Vector3 localPosition, Vector3 localScale, Color color, Quaternion? localRotation = null)
-        {
-            var item = GameObject.CreatePrimitive(type);
-            item.name = name;
-            item.transform.SetParent(parent, false);
-            item.transform.localPosition = localPosition;
-            item.transform.localScale = localScale;
-            item.transform.localRotation = localRotation ?? Quaternion.identity;
-            UnityEngine.Object.DestroyImmediate(item.GetComponent<Collider>());
-            item.GetComponent<Renderer>().sharedMaterial = GetGreyboxMaterial(
-                "Stylized_" + ColorUtility.ToHtmlStringRGB(color), color);
-            return item.transform;
         }
 
         private static void CreateCameraAndLight(Scene scene)
@@ -781,6 +603,11 @@ namespace CockroachFantasia.Editor
             var light = lightObject.AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.2f;
+            if (scene.name == "Kitchen")
+            {
+                light.shadows = LightShadows.Soft;
+                light.shadowStrength = .72f;
+            }
             light.color = new Color(1f, 0.91f, 0.78f);
         }
 
@@ -1394,25 +1221,7 @@ namespace CockroachFantasia.Editor
 
         private static void CreateKitchenArtDressing(Scene scene)
         {
-            if (GameObject.Find("StylizedKitchenDressingV2") != null) return;
-            var oldDressing = GameObject.Find("StylizedKitchenDressing");
-            if (oldDressing != null) UnityEngine.Object.DestroyImmediate(oldDressing);
-            var dressing = new GameObject("StylizedKitchenDressingV2");
-            SceneManager.MoveGameObjectToScene(dressing, scene);
-            var cream = new Color(1f, 0.78f, 0.48f);
-            var coral = new Color(0.95f, 0.32f, 0.3f);
-            for (var index = 0; index < 12; index++)
-            {
-                CreateVisualPrimitive(dressing.transform, $"BacksplashTile{index + 1}", PrimitiveType.Cube,
-                    new Vector3(-7.7f + index * 1.4f, 1.5f + (index % 2) * 0.72f, 6.78f),
-                    new Vector3(1.25f, 0.62f, 0.04f), index % 2 == 0 ? cream : coral);
-            }
-            for (var index = 0; index < 5; index++)
-            {
-                CreateVisualPrimitive(dressing.transform, $"CeilingConfetti{index + 1}", PrimitiveType.Sphere,
-                    new Vector3(-5f + index * 2.5f, 3.35f, -1.8f + (index % 2) * 3.6f),
-                    new Vector3(0.22f, 0.08f, 0.22f), index % 2 == 0 ? coral : cream);
-            }
+            SugarModels.Kitchen();
             EditorSceneManager.MarkSceneDirty(scene);
         }
 
