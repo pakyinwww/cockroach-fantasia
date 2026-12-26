@@ -9,7 +9,7 @@ swatter knockouts, results, and rematch flow.
 
 ## Single-player
 
-From the main menu, choose **SOLO: HUMAN** or **SOLO: COCKROACH**. Solo play starts
+Under **Play solo**, choose **HUMAN** or **COCKROACH**. Solo play starts
 a local Netcode host and does not require Unity Services, a room code, Relay, or
 an internet connection. Use WASD and the mouse; Cockroaches press E to pick up or
 drop food, while the Human clicks the left mouse button to swing the swatter.

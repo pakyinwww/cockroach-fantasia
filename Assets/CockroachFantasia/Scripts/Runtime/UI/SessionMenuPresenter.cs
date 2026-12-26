@@ -24,12 +24,15 @@ namespace CockroachFantasia.UI
         [SerializeField] private Button soloCockroachButton;
         [SerializeField] private Button quitButton;
 
+        [SerializeField] private GameObject playOptions;
+        [SerializeField] private GameObject activeRoom;
+
         private SessionCoordinator coordinator;
         private bool appliedDisplayName;
 
         public void Configure(InputField roomCode, InputField displayName, Text roomCodeText, Text status,
             Text players, Button host, Button join, Button copy, Button leave, Button lobby, Button soloHuman,
-            Button soloCockroach, Button quit)
+            Button soloCockroach, Button quit, GameObject options, GameObject room)
         {
             roomCodeInput = roomCode;
             displayNameInput = displayName;
@@ -44,6 +47,8 @@ namespace CockroachFantasia.UI
             soloHumanButton = soloHuman;
             soloCockroachButton = soloCockroach;
             quitButton = quit;
+            playOptions = options;
+            activeRoom = room;
         }
 
         private void OnEnable()
@@ -158,7 +163,7 @@ namespace CockroachFantasia.UI
                 var solo = SinglePlayerCoordinator.Instance;
                 statusLabel.text = solo != null && !string.IsNullOrEmpty(solo.StatusMessage)
                     ? solo.StatusMessage
-                    : coordinator.StatusMessage;
+                    : coordinator.State == SessionConnectionState.Idle ? string.Empty : coordinator.StatusMessage;
             }
 
             if (playerCountLabel != null)
@@ -169,6 +174,12 @@ namespace CockroachFantasia.UI
             var busy = coordinator.State == SessionConnectionState.Connecting ||
                        coordinator.State == SessionConnectionState.Leaving;
             var connected = coordinator.State == SessionConnectionState.Connected;
+            if (activeRoom.activeSelf != connected)
+            {
+                playOptions.SetActive(!connected);
+                activeRoom.SetActive(connected);
+                EventSystem.current?.SetSelectedGameObject(connected ? copyButton.gameObject : hostButton.gameObject);
+            }
             if (hostButton != null) hostButton.interactable = !busy && !connected;
             if (joinButton != null) joinButton.interactable = !busy && !connected;
             var soloBusy = SinglePlayerCoordinator.Instance != null &&

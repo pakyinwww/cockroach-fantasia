@@ -28,10 +28,12 @@ namespace CockroachFantasia.UI
                 await WaitUntilAsync(() => SceneManager.GetActiveScene().name == "FrontEnd",
                     TimeSpan.FromSeconds(30), "FrontEnd after services initialization");
                 var canvas = GameObject.Find("FrontEndCanvas");
-                var required = new[] { "DisplayName", "RoomCodeInput", "CreateRoom", "JoinRoom", "CopyCode",
-                    "LeaveRoom", "SoloHuman", "SoloCockroach", "Settings", "Quit", "Status", "PlayerCount" };
+                var required = new[] { "DisplayName", "RoomCodeInput", "CreateRoom", "JoinRoom",
+                    "SoloHuman", "SoloCockroach", "Settings", "Quit", "Status" };
                 if (canvas == null || FindFirstObjectByType<SessionMenuPresenter>() == null ||
                     EventSystem.current == null || required.Any(name => GameObject.Find(name) == null) ||
+                    new[] { "CopyCode", "LeaveRoom", "PlayerCount", "OpenLobby" }.Any(name =>
+                        canvas.transform.Find("PlayMenu/ActiveRoom/" + name) == null) ||
                     canvas.transform.Find("SettingsPanel/Resolution") == null)
                     throw new InvalidOperationException("The private-room front end is incomplete.");
                 if (SessionCoordinator.NormalizeRoomCode("  bcd-678  ") != "BCD678")

@@ -19,12 +19,21 @@ namespace CockroachFantasia.Tests.PlayMode
             Assert.That(Object.FindFirstObjectByType<SessionMenuPresenter>(), Is.Not.Null);
             foreach (var name in new[]
                      {
-                         "DisplayName", "RoomCodeInput", "CreateRoom", "JoinRoom", "CopyCode", "LeaveRoom",
-                         "SoloHuman", "SoloCockroach", "Settings", "Quit", "Status", "PlayerCount"
+                         "DisplayName", "RoomCodeInput", "CreateRoom", "JoinRoom",
+                         "SoloHuman", "SoloCockroach", "Settings", "Quit", "Status"
                      })
                 Assert.That(GameObject.Find(name), Is.Not.Null, name);
+            var room = GameObject.Find("FrontEndCanvas").transform.Find("PlayMenu/ActiveRoom");
+            Assert.That(room.gameObject.activeSelf, Is.False);
+            foreach (var name in new[] { "CopyCode", "LeaveRoom", "PlayerCount", "OpenLobby" })
+                Assert.That(room.Find(name), Is.Not.Null, name);
+            Assert.That(GameObject.Find("KitchenHeist").GetComponent<UnityEngine.UI.RawImage>().texture, Is.Not.Null);
             var settings = GameObject.Find("FrontEndCanvas").transform.Find("SettingsPanel");
             Assert.That(settings, Is.Not.Null);
+            GameObject.Find("Settings").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Assert.That(settings.gameObject.activeInHierarchy, Is.True);
+            GameObject.Find("CloseSettings").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Assert.That(settings.gameObject.activeSelf, Is.False);
             Assert.That(settings.Find("Resolution"), Is.Not.Null);
             Assert.That(settings.Find("Fullscreen"), Is.Not.Null);
             Assert.That(GameObject.Find("FrontEndCanvas").GetComponent<UnityEngine.UI.CanvasScaler>()

@@ -806,58 +806,124 @@ namespace CockroachFantasia.Editor
         {
             var existing = GameObject.Find("FrontEndCanvas");
             if (existing != null && existing.GetComponent<SessionMenuPresenter>() != null &&
-                existing.transform.Find("SettingsPanel") != null && GameObject.Find("SoloHuman") != null) return;
+                existing.transform.Find("SettingsPanel") != null && existing.transform.Find("PlayMenu") != null) return;
             if (existing != null) UnityEngine.Object.DestroyImmediate(existing);
 
             var canvasObject = CreateOverlayCanvas(scene, "FrontEndCanvas");
-            CreateText(canvasObject.transform, "Title", "COCKROACH FANTASIA", 54,
-                new Vector2(0.5f, 0.93f), new Vector2(1000f, 90f));
-            CreateText(canvasObject.transform, "Subtitle", "One kitchen. One swatter. Three hungry pests.", 26,
-                new Vector2(0.5f, 0.86f), new Vector2(1000f, 54f));
-            var displayName = CreateInputField(canvasObject.transform, "DisplayName", "Display name",
-                new Vector2(0.5f, 0.77f), new Vector2(520f, 62f));
-            var roomCode = CreateInputField(canvasObject.transform, "RoomCodeInput", "ROOM CODE",
-                new Vector2(0.5f, 0.68f), new Vector2(520f, 62f));
+            var root = canvasObject.transform;
+            canvasObject.GetComponent<CanvasScaler>().screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            var poster = CreateFullScreenPanel(root, "KitchenHeist").AddComponent<RawImage>();
+            poster.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/KitchenHeist.png");
+            poster.rectTransform.anchorMax = new Vector2(0.56f, 1);
+            poster.raycastTarget = false;
+
+            var panel = CreateFullScreenPanel(root, "PlayMenu").AddComponent<Image>();
+            panel.rectTransform.anchorMin = new Vector2(0.56f, 0);
+            panel.color = new Color32(15, 47, 51, 255);
+            var menu = panel.transform;
+            var center = new Vector2(0.5f, 0.5f);
+            Color gold = new Color32(255, 194, 44, 255);
+            Color cream = new Color32(255, 240, 205, 255);
+            Color ink = new Color32(54, 28, 20, 255);
+            Color mint = new Color32(150, 220, 202, 255);
+            Color teal = new Color32(37, 83, 86, 255);
+            var rounded = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+
+            void Style(Selectable control, Color background)
+            {
+                var face = control.GetComponent<Image>();
+                face.sprite = rounded;
+                face.type = Image.Type.Sliced;
+                face.pixelsPerUnitMultiplier = 0.35f;
+                face.color = background;
+                control.targetGraphic = face;
+                var colors = ColorBlock.defaultColorBlock;
+                colors.normalColor = new Color(0.9f, 0.9f, 0.9f);
+                colors.highlightedColor = colors.selectedColor = Color.white;
+                colors.pressedColor = new Color(0.72f, 0.72f, 0.72f);
+                colors.fadeDuration = 0.08f;
+                control.colors = colors;
+            }
+
+            Text Caption(Transform parent, string name, string value, int size, float y, Color color)
+            {
+                var text = CreateText(parent, name, value, size, center, new Vector2(660, 60));
+                text.rectTransform.anchoredPosition = new Vector2(0, y);
+                text.alignment = TextAnchor.MiddleLeft;
+                text.fontStyle = FontStyle.Bold;
+                text.color = color;
+                text.raycastTarget = false;
+                return text;
+            }
+
+            Button ActionButton(Transform parent, string name, string title, float x, float y,
+                float width, float height, Color face, Color lettering)
+            {
+                var button = CreateButton(parent, name, center, new Vector2(width, height), out var label);
+                button.GetComponent<RectTransform>().anchoredPosition = new Vector2(x, y);
+                Style(button, face);
+                label.text = title;
+                label.fontStyle = FontStyle.Bold;
+                label.color = lettering;
+                label.raycastTarget = false;
+                var shadow = button.gameObject.AddComponent<Shadow>();
+                shadow.effectDistance = new Vector2(0, -6);
+                shadow.effectColor = new Color32(4, 21, 22, 200);
+                return button;
+            }
+
+            var choices = CreateFullScreenPanel(menu, "PlayOptions").transform;
+            Caption(choices, "SoloTitle", "Play solo", 46, 428, cream);
+            var soloHuman = ActionButton(choices, "SoloHuman", "HUMAN", -170, 312, 320, 122, gold, ink);
+            var soloCockroach = ActionButton(choices, "SoloCockroach", "COCKROACH", 170, 312, 320, 122, gold, ink);
+            void RoleHint(Button button, string hint)
+            {
+                var label = button.GetComponentInChildren<Text>();
+                label.fontSize = 34;
+                label.rectTransform.anchoredPosition = new Vector2(0, 16);
+                var detail = Caption(button.transform, "Objective", hint, 22, -23, ink);
+                detail.fontStyle = FontStyle.Normal;
+                detail.alignment = TextAnchor.MiddleCenter;
+                detail.rectTransform.sizeDelta = new Vector2(306, 38);
+            }
+            RoleHint(soloHuman, "Guard the kitchen");
+            RoleHint(soloCockroach, "Steal the food");
+
+            Caption(choices, "OnlineTitle", "Play with friends", 46, 149, cream);
+            Caption(choices, "NameLabel", "DISPLAY NAME", 21, 77, mint);
+            var displayName = CreateInputField(choices, "DisplayName", "Your name", center, new Vector2(660, 70));
+            displayName.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 18);
+            Style(displayName, teal);
+            var host = ActionButton(choices, "CreateRoom", "CREATE ROOM", 0, -85, 660, 80, cream, ink);
+            var roomCode = CreateInputField(choices, "RoomCodeInput", "Room code", center, new Vector2(368, 78));
+            roomCode.GetComponent<RectTransform>().anchoredPosition = new Vector2(-146, -189);
             roomCode.characterLimit = 12;
             roomCode.contentType = InputField.ContentType.Alphanumeric;
-            var host = CreateButton(canvasObject.transform, "CreateRoom", new Vector2(0.38f, 0.58f),
-                new Vector2(340f, 78f), out var hostLabel);
-            hostLabel.text = "CREATE ROOM";
-            var join = CreateButton(canvasObject.transform, "JoinRoom", new Vector2(0.62f, 0.58f),
-                new Vector2(340f, 78f), out var joinLabel);
-            joinLabel.text = "JOIN ROOM";
-            var codeLabel = CreateText(canvasObject.transform, "RoomCode", "Room code: —", 30,
-                new Vector2(0.42f, 0.49f), new Vector2(620f, 60f));
-            var copy = CreateButton(canvasObject.transform, "CopyCode", new Vector2(0.68f, 0.49f),
-                new Vector2(220f, 60f), out var copyLabel);
-            copyLabel.text = "COPY CODE";
-            var players = CreateText(canvasObject.transform, "PlayerCount", "Players: 0/4", 24,
-                new Vector2(0.5f, 0.42f), new Vector2(400f, 48f));
-            var status = CreateText(canvasObject.transform, "Status", "Create a private room or enter a friend's code.", 24,
-                new Vector2(0.5f, 0.36f), new Vector2(1100f, 58f));
-            var lobby = CreateButton(canvasObject.transform, "OpenLobby", new Vector2(0.5f, 0.29f),
-                new Vector2(420f, 72f), out var lobbyLabel);
-            lobbyLabel.text = "OPEN ROLE LOBBY";
-            lobby.gameObject.SetActive(false);
-            var soloHuman = CreateButton(canvasObject.transform, "SoloHuman", new Vector2(0.38f, 0.18f),
-                new Vector2(340f, 72f), out var soloHumanLabel);
-            soloHumanLabel.text = "SOLO: HUMAN";
-            var soloCockroach = CreateButton(canvasObject.transform, "SoloCockroach", new Vector2(0.62f, 0.18f),
-                new Vector2(340f, 72f), out var soloCockroachLabel);
-            soloCockroachLabel.text = "SOLO: COCKROACH";
-            var leave = CreateButton(canvasObject.transform, "LeaveRoom", new Vector2(0.36f, 0.07f),
-                new Vector2(250f, 58f), out var leaveLabel);
-            leaveLabel.text = "LEAVE ROOM";
-            var settings = CreateButton(canvasObject.transform, "Settings", new Vector2(0.5f, 0.07f),
-                new Vector2(250f, 58f), out var settingsLabel);
-            settingsLabel.text = "SETTINGS";
-            var quit = CreateButton(canvasObject.transform, "Quit", new Vector2(0.64f, 0.07f),
-                new Vector2(250f, 58f), out var quitLabel);
-            quitLabel.text = "QUIT";
+            Style(roomCode, teal);
+            roomCode.placeholder.color = new Color32(193, 219, 215, 255);
+            var join = ActionButton(choices, "JoinRoom", "JOIN ROOM", 194, -189, 272, 78, mint, ink);
+
+            var room = CreateFullScreenPanel(menu, "ActiveRoom");
+            Caption(room.transform, "RoomTitle", "Private room", 46, 322, cream);
+            var codeLabel = Caption(room.transform, "RoomCode", "", 34, 192, gold);
+            var copy = ActionButton(room.transform, "CopyCode", "COPY CODE", 223, 192, 214, 70, mint, ink);
+            var players = Caption(room.transform, "PlayerCount", "", 28, 105, cream);
+            var lobby = ActionButton(room.transform, "OpenLobby", "OPEN ROLE LOBBY", 0, -22, 660, 92, gold, ink);
+            var leave = ActionButton(room.transform, "LeaveRoom", "LEAVE ROOM", 0, -142, 660, 76, teal, cream);
+            room.SetActive(false);
+
+            var status = Caption(menu, "Status", "", 24, -306, mint);
+            status.fontStyle = FontStyle.Normal;
+            status.rectTransform.sizeDelta = new Vector2(660, 130);
+            status.resizeTextForBestFit = true;
+            status.resizeTextMinSize = 18;
+            status.resizeTextMaxSize = 24;
+            var settings = ActionButton(menu, "Settings", "SETTINGS", -170, -424, 320, 68, teal, cream);
+            var quit = ActionButton(menu, "Quit", "QUIT", 170, -424, 320, 68, teal, cream);
             var settingsPanel = CreateSettingsPanel(canvasObject.transform, settings, true);
             settingsPanel.SetActive(false);
             canvasObject.AddComponent<SessionMenuPresenter>().Configure(roomCode, displayName, codeLabel, status,
-                players, host, join, copy, leave, lobby, soloHuman, soloCockroach, quit);
+                players, host, join, copy, leave, lobby, soloHuman, soloCockroach, quit, choices.gameObject, room);
             EnsureEventSystem(scene);
             EditorSceneManager.MarkSceneDirty(scene);
         }
