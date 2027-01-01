@@ -1,0 +1,6 @@
+﻿<Solution>
+  <Project Path="CockroachFantasia.Runtime.csproj" />
+  <Project Path="CockroachFantasia.EditModeTests.csproj" />
+  <Project Path="CockroachFantasia.PlayModeTests.csproj" />
+  <Project Path="CockroachFantasia.Editor.csproj" />
+</Solution>
